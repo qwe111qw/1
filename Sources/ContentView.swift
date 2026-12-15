@@ -69,7 +69,7 @@ struct ContentView: View {
                     .font(.system(size: 30)).foregroundStyle(.cyan)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("FlyxAgg").font(.title2.bold())
-                    Text("内核版 v6.4 · 恢复代理模式").font(.caption).foregroundStyle(.secondary)
+                    Text("内核版 v6.5 · 扩展代理").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Text(coreRunning ? "内核运行中" : "未连接")
@@ -490,10 +490,8 @@ struct ContentView: View {
             compatPort: 7899
         )
         do {
-            // 回到已验证可用的路径：内核跑在 App 进程（mixed 7899），VPN 扩展只设系统代理。
-            try core.start(singboxConfig: config)
-            coreRunning = true
-            log("本机内核已启动 127.0.0.1:7899")
+            // 内核由 VPN 扩展进程持有（mixed 7929? 7899），后台也能工作。
+            // App 不再单独启动内核，避免与扩展抢端口或在后台被挂起。
             var excluded = [node.server]
             excluded.append(contentsOf: Resolver.ipv4(node.server))
             try await VPNManager.start(singboxConfig: config, mode: "proxy", proxyPort: 7899, excludeIPs: excluded)
