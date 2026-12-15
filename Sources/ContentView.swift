@@ -69,7 +69,7 @@ struct ContentView: View {
                     .font(.system(size: 30)).foregroundStyle(.cyan)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("FlyxAgg").font(.title2.bold())
-                    Text("内核版 v6.2 · TUN 模式").font(.caption).foregroundStyle(.secondary)
+                    Text("内核版 v6.3 · TUN 修复").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Text(coreRunning ? "内核运行中" : "未连接")
@@ -489,10 +489,7 @@ struct ContentView: View {
             ruleMode: routeMode == 1
         )
         do {
-            // 先在本 App 进程里起 sing-box（这个路径已验证可用），VPN 只负责把系统代理指过来。
-            try core.start(singboxConfig: config)
-            coreRunning = true
-            log("本机内核已启动 127.0.0.1:7890")
+            // TUN 模式由扩展进程内的 sing-box 处理；App 进程不启动内核（App 没有 TUN 权限）。
             var excluded = [node.server]
             excluded.append(contentsOf: Resolver.ipv4(node.server))
             try await VPNManager.start(singboxConfig: config, mode: "tunnel", proxyPort: 7899, excludeIPs: excluded)
