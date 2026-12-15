@@ -40,6 +40,17 @@
     }
     NEIPv4Settings *ipv4 = [[NEIPv4Settings alloc] initWithAddresses:addresses subnetMasks:masks];
     ipv4.includedRoutes = @[[NEIPv4Route defaultRoute]];
+    NSMutableArray<NEIPv4Route *> *excluded = [NSMutableArray arrayWithObjects:
+        [[NEIPv4Route alloc] initWithDestinationAddress:@"127.0.0.0" subnetMask:@"255.0.0.0"],
+        [[NEIPv4Route alloc] initWithDestinationAddress:@"1.1.1.1" subnetMask:@"255.255.255.255"],
+        [[NEIPv4Route alloc] initWithDestinationAddress:@"8.8.8.8" subnetMask:@"255.255.255.255"],
+        nil];
+    for (NSString *ip in self.excludedIPs) {
+        if (ip.length > 0) {
+            [excluded addObject:[[NEIPv4Route alloc] initWithDestinationAddress:ip subnetMask:@"255.255.255.255"]];
+        }
+    }
+    ipv4.excludedRoutes = excluded;
     settings.IPv4Settings = ipv4;
     NEDNSSettings *dns = [[NEDNSSettings alloc] initWithServers:@[@"1.1.1.1", @"8.8.8.8"]];
     dns.matchDomains = @[@""];

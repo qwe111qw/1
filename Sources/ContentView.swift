@@ -69,7 +69,7 @@ struct ContentView: View {
                     .font(.system(size: 30)).foregroundStyle(.cyan)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("FlyxAgg").font(.title2.bold())
-                    Text("内核版 v6.1 · TLS/协议").font(.caption).foregroundStyle(.secondary)
+                    Text("内核版 v6.2 · TUN 模式").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Text(coreRunning ? "内核运行中" : "未连接")
@@ -485,9 +485,8 @@ struct ContentView: View {
         let config = ProxyCore.buildConfig(
             nodes: [node],
             port: 7890,
-            global: false,
-            ruleMode: routeMode == 1,
-            compatPort: 7899
+            global: true,
+            ruleMode: routeMode == 1
         )
         do {
             // 先在本 App 进程里起 sing-box（这个路径已验证可用），VPN 只负责把系统代理指过来。
@@ -496,7 +495,7 @@ struct ContentView: View {
             log("本机内核已启动 127.0.0.1:7890")
             var excluded = [node.server]
             excluded.append(contentsOf: Resolver.ipv4(node.server))
-            try await VPNManager.start(singboxConfig: config, mode: "proxy", proxyPort: 7899, excludeIPs: excluded)
+            try await VPNManager.start(singboxConfig: config, mode: "tunnel", proxyPort: 7899, excludeIPs: excluded)
             log("已请求开启全局代理：\(node.name)")
             vpnStatus = "连接中…"
             startUsagePolling()
