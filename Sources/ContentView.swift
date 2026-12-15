@@ -69,7 +69,7 @@ struct ContentView: View {
                     .font(.system(size: 30)).foregroundStyle(.cyan)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("FlyxAgg").font(.title2.bold())
-                    Text("内核版 v5.9 · 订阅/路由").font(.caption).foregroundStyle(.secondary)
+                    Text("内核版 v6.0 · UDP/订阅").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Text(coreRunning ? "内核运行中" : "未连接")
@@ -385,8 +385,14 @@ struct ContentView: View {
             let result = try await RawHTTP.request(subURL.trimmingCharacters(in: .whitespaces), headers: ["User-Agent": "v2rayN/6.0", "Accept": "*/*"])
             var nodes = SubscriptionParser.parse(data: result.body)
             if nodes.isEmpty {
-                let alt = try await RawHTTP.request(subURL.trimmingCharacters(in: .whitespaces), headers: ["Accept": "*/*"])
-                nodes = SubscriptionParser.parse(data: alt.body)
+                for ua in ["Shadowrocket/2.2.0", "clash-verge/v1.6.0", ""] {
+                    var headers: [String: String] = ["Accept": "*/*"]
+                    if !ua.isEmpty { headers["User-Agent"] = ua }
+                    if let alt = try? await RawHTTP.request(subURL.trimmingCharacters(in: .whitespaces), headers: headers) {
+                        nodes = SubscriptionParser.parse(data: alt.body)
+                        if !nodes.isEmpty { break }
+                    }
+                }
             }
             subNodes = nodes
             saveNodes(nodes)
@@ -464,8 +470,11 @@ struct ContentView: View {
             log("请先选择节点")
             return
         }
-        // 先测 TCP 连通性，节点不可达时直接提示，避免内核启动后 i/o timeout。
-        if let ms = await NodeLatency.measure(host: node.server, port: node.port) {
+        // 只有基于 TCP 的协议才做 TCP 连通性预检；hysteria2/hysteria/tuic 等 UDP 协议直接放行。
+        let udpBased = ["hysteria2", "hy2", "hysteria", "tuic"].contains(node.type.lowercased())
+        if udpBased {
+            log("节点 \(node.name) 为 UDP 协议（\(node.type.uppercased())），跳过 TCP 检测")
+        } else if let ms = await NodeLatency.measure(host: node.server, port: node.port) {
             latency[node.name] = ms
             log("节点 TCP 连通，延迟 \(ms) ms")
         } else {

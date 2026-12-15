@@ -49,11 +49,25 @@ enum SubscriptionParser {
     }
 
     static func decodeBase64(_ text: String) -> String? {
-        let cleaned = text.replacingOccurrences(of: "\n", with: "")
+        var cleaned = text.replacingOccurrences(of: "\n", with: "")
             .replacingOccurrences(of: "\r", with: "")
             .trimmingCharacters(in: .whitespaces)
-        guard let data = Data(base64Encoded: cleaned, options: .ignoreUnknownCharacters) else { return nil }
-        return String(data: data, encoding: .utf8)
+        cleaned = cleaned.replacingOccurrences(of: "-", with: "+")
+            .replacingOccurrences(of: "_", with: "/")
+        if let data = Data(base64Encoded: cleaned, options: .ignoreUnknownCharacters),
+           let decoded = String(data: data, encoding: .utf8), decoded.contains("://") {
+            return decoded
+        }
+        // 补齐 padding 再试一次
+        let remainder = cleaned.count % 4
+        if remainder != 0 {
+            cleaned += String(repeating: "=", count: 4 - remainder)
+            if let data = Data(base64Encoded: cleaned, options: .ignoreUnknownCharacters),
+               let decoded = String(data: data, encoding: .utf8), decoded.contains("://") {
+                return decoded
+            }
+        }
+        return nil
     }
 
     static func parseJSON(_ text: String) -> [ProxyNode]? {
