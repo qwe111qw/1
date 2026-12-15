@@ -69,7 +69,7 @@ struct ContentView: View {
                     .font(.system(size: 30)).foregroundStyle(.cyan)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("FlyxAgg").font(.title2.bold())
-                    Text("内核版 v5.8 · 路由修复").font(.caption).foregroundStyle(.secondary)
+                    Text("内核版 v5.9 · 订阅/路由").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Text(coreRunning ? "内核运行中" : "未连接")
@@ -348,8 +348,12 @@ struct ContentView: View {
 
             if let sub = result.subscriptions?.first {
                 let full = base.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + sub.path
-                let fetched = try await RawHTTP.request(full, headers: ["User-Agent": "ClashForAndroid/2.5.12", "Accept": "*/*"])
-                let parsed = SubscriptionParser.parse(data: fetched.body)
+                let fetched = try await RawHTTP.request(full, headers: ["User-Agent": "v2rayN/6.0", "Accept": "*/*"])
+                var parsed = SubscriptionParser.parse(data: fetched.body)
+                if parsed.isEmpty {
+                    let alt = try await RawHTTP.request(full, headers: ["User-Agent": "v2rayN/6.0", "Accept": "*/*"])
+                    parsed = SubscriptionParser.parse(data: alt.body)
+                }
                 subNodes = parsed
                 saveNodes(parsed)
                 if parsed.contains(where: { $0.name == selectedNode }) == false, let first = parsed.first { selectedNode = first.name }
@@ -378,8 +382,12 @@ struct ContentView: View {
         importing = true
         defer { importing = false }
         do {
-            let result = try await RawHTTP.request(subURL.trimmingCharacters(in: .whitespaces), headers: ["User-Agent": "ClashForAndroid/2.5.12", "Accept": "*/*"])
-            let nodes = SubscriptionParser.parse(data: result.body)
+            let result = try await RawHTTP.request(subURL.trimmingCharacters(in: .whitespaces), headers: ["User-Agent": "v2rayN/6.0", "Accept": "*/*"])
+            var nodes = SubscriptionParser.parse(data: result.body)
+            if nodes.isEmpty {
+                let alt = try await RawHTTP.request(subURL.trimmingCharacters(in: .whitespaces), headers: ["Accept": "*/*"])
+                nodes = SubscriptionParser.parse(data: alt.body)
+            }
             subNodes = nodes
             saveNodes(nodes)
             if nodes.contains(where: { $0.name == selectedNode }) == false, let first = nodes.first { selectedNode = first.name }
@@ -477,7 +485,9 @@ struct ContentView: View {
             try core.start(singboxConfig: config)
             coreRunning = true
             log("本机内核已启动 127.0.0.1:7890")
-            try await VPNManager.start(singboxConfig: config, mode: "proxy", proxyPort: 7899, excludeIPs: [node.server])
+            var excluded = [node.server]
+            excluded.append(contentsOf: Resolver.ipv4(node.server))
+            try await VPNManager.start(singboxConfig: config, mode: "proxy", proxyPort: 7899, excludeIPs: excluded)
             log("已请求开启全局代理：\(node.name)")
             vpnStatus = "连接中…"
             startUsagePolling()

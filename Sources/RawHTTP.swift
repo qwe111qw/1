@@ -42,7 +42,7 @@ enum RawHTTP {
             allHeaders["Accept-Encoding"] = "identity"
         }
         if allHeaders.keys.first(where: { $0.lowercased() == "user-agent" }) == nil {
-            allHeaders["User-Agent"] = "ClashForAndroid/2.5.12"
+            allHeaders["User-Agent"] = "v2rayN/6.0"
         }
         for (key, value) in allHeaders { head += "\(key): \(value)\r\n" }
         if let body { head += "Content-Length: \(body.count)\r\n" }
