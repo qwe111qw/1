@@ -69,7 +69,7 @@ struct ContentView: View {
                     .font(.system(size: 30)).foregroundStyle(.cyan)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("FlyxAgg").font(.title2.bold())
-                    Text("内核版 v6.0 · UDP/订阅").font(.caption).foregroundStyle(.secondary)
+                    Text("内核版 v6.1 · TLS/协议").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Text(coreRunning ? "内核运行中" : "未连接")

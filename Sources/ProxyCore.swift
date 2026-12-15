@@ -285,7 +285,17 @@ final class ProxyCore {
             guard !userInfo.isEmpty else { return nil }
             var item: [String: Any] = ["type": "vless", "server": host, "server_port": port, "uuid": userInfo]
             if let flow = query["flow"], !flow.isEmpty { item["flow"] = flow }
-            if let t = tls(serverName: query["sni"]) { item["tls"] = t }
+            var vlessTLS = tls(serverName: query["sni"]) ?? ["enabled": true]
+            if let pbk = query["pbk"] {
+                var reality: [String: Any] = ["public_key": pbk]
+                if let sid = query["sid"] { reality["short_id"] = sid }
+                vlessTLS["reality"] = reality
+                if vlessTLS["utls"] == nil {
+                    vlessTLS["utls"] = ["enabled": true, "fingerprint": query["fp"] ?? "chrome"]
+                }
+            }
+            if query["allowInsecure"] == "1" { vlessTLS["insecure"] = true }
+            item["tls"] = vlessTLS
             if let tr = transport() { item["transport"] = tr }
             return item
         case "vmess":
@@ -308,7 +318,11 @@ final class ProxyCore {
         case "trojan":
             guard !userInfo.isEmpty else { return nil }
             var item: [String: Any] = ["type": "trojan", "server": host, "server_port": port, "password": userInfo]
-            item["tls"] = tls(serverName: query["sni"]) ?? ["enabled": true]
+            var trojanTLS = tls(serverName: query["sni"]) ?? ["enabled": true]
+            if query["allowInsecure"] == nil && query["insecure"] == nil {
+                trojanTLS["insecure"] = true
+            }
+            item["tls"] = trojanTLS
             if let tr = transport() { item["transport"] = tr }
             return item
         case "ss", "shadowsocks":
