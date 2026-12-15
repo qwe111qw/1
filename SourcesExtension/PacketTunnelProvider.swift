@@ -26,6 +26,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         let config = (proto?.providerConfiguration?["singboxConfig"] as? String) ?? ""
         let mode = (proto?.providerConfiguration?["mode"] as? String) ?? "proxy"
         let proxyPort = (proto?.providerConfiguration?["proxyPort"] as? Int) ?? 7890
+        let excludeIPs = (proto?.providerConfiguration?["excludeIPs"] as? [String]) ?? []
         AggLog.write("providerConfiguration keys: \(proto?.providerConfiguration?.keys.map { "\($0)" } ?? [])")
         AggLog.write("mode=\(mode) configLen=\(config.count)")
         guard !config.isEmpty else {
@@ -37,11 +38,16 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             let settings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: "127.0.0.1")
             let ipv4 = NEIPv4Settings(addresses: ["172.19.0.1"], subnetMasks: ["255.255.255.252"])
             ipv4.includedRoutes = [NEIPv4Route.default()]
-            ipv4.excludedRoutes = [
+            var excluded: [NEIPv4Route] = [
                 NEIPv4Route(destinationAddress: "127.0.0.0", subnetMask: "255.0.0.0"),
                 NEIPv4Route(destinationAddress: "1.1.1.1", subnetMask: "255.255.255.255"),
                 NEIPv4Route(destinationAddress: "8.8.8.8", subnetMask: "255.255.255.255"),
             ]
+            // 节点服务器本身不能进隧道，否则 sing-box 自己连节点会绕回隧道造成 i/o timeout。
+            for ip in excludeIPs where !ip.isEmpty {
+                excluded.append(NEIPv4Route(destinationAddress: ip, subnetMask: "255.255.255.255"))
+            }
+            ipv4.excludedRoutes = excluded
             settings.ipv4Settings = ipv4
             settings.dnsSettings = NEDNSSettings(servers: ["1.1.1.1", "8.8.8.8"])
             let proxy = NEProxySettings()

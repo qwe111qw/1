@@ -19,7 +19,7 @@ enum VPNManager {
         }
     }
 
-    static func start(singboxConfig: String, mode: String = "proxy", proxyPort: Int = 7899) async throws {
+    static func start(singboxConfig: String, mode: String = "proxy", proxyPort: Int = 7899, excludeIPs: [String] = []) async throws {
         guard hasTunnel else {
             throw NSError(domain: "flyx.vpn", code: 10, userInfo: [NSLocalizedDescriptionKey: "当前是 lite 版，没有 VPN 扩展，请安装 vpn 版"])
         }
@@ -29,7 +29,7 @@ enum VPNManager {
         let proto = NETunnelProviderProtocol()
         proto.providerBundleIdentifier = tunnelBundleID
         proto.serverAddress = "flyx"
-        proto.providerConfiguration = ["singboxConfig": singboxConfig, "mode": mode, "proxyPort": proxyPort]
+        proto.providerConfiguration = ["singboxConfig": singboxConfig, "mode": mode, "proxyPort": proxyPort, "excludeIPs": excludeIPs]
         manager.protocolConfiguration = proto
         manager.localizedDescription = "FlyxAgg"
         manager.isEnabled = true

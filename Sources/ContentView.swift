@@ -69,7 +69,7 @@ struct ContentView: View {
                     .font(.system(size: 30)).foregroundStyle(.cyan)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("FlyxAgg").font(.title2.bold())
-                    Text("内核版 v5.7 · 精简/协议").font(.caption).foregroundStyle(.secondary)
+                    Text("内核版 v5.8 · 路由修复").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Text(coreRunning ? "内核运行中" : "未连接")
@@ -477,7 +477,7 @@ struct ContentView: View {
             try core.start(singboxConfig: config)
             coreRunning = true
             log("本机内核已启动 127.0.0.1:7890")
-            try await VPNManager.start(singboxConfig: config, mode: "proxy", proxyPort: 7899)
+            try await VPNManager.start(singboxConfig: config, mode: "proxy", proxyPort: 7899, excludeIPs: [node.server])
             log("已请求开启全局代理：\(node.name)")
             vpnStatus = "连接中…"
             startUsagePolling()
