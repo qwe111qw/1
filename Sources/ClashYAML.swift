@@ -59,12 +59,20 @@ enum ClashYAML {
                      "    port: \(node.port)"]
         switch type {
         case "ss", "shadowsocks":
-            let cipher = extra["cipher"] ?? rawUser.split(separator: ":").first.map(String.init) ?? "aes-256-gcm"
+            var method = extra["cipher"] ?? ""
             var password = extra["password"] ?? ""
-            if password.isEmpty, let raw = node.raw {
-                password = ssPassword(raw)
+            if method.isEmpty || password.isEmpty {
+                var user = rawUser
+                user = user.removingPercentEncoding ?? user
+                if let data = Data(base64Encoded: user, options: .ignoreUnknownCharacters),
+                   let decoded = String(data: data, encoding: .utf8),
+                   let colon = decoded.firstIndex(of: ":") {
+                    method = String(decoded[..<colon])
+                    password = String(decoded[decoded.index(after: colon)...])
+                }
             }
-            lines.append("    cipher: \(cipher)")
+            if method.isEmpty || password.isEmpty { return nil }
+            lines.append("    cipher: \(method)")
             lines.append("    password: \"\(escape(password))\"")
             lines.append("    udp: true")
         case "anytls":
@@ -83,11 +91,20 @@ enum ClashYAML {
             lines.append("    uuid: \(uuid)")
             lines.append("    password: \"\(escape(pass))\"")
             lines.append("    udp-relay-mode: native")
+            if let alpn = extra["alpn"] ?? rawQuery["alpn"] { lines.append("    alpn: [\(alpn)]") }
+            if let cc = extra["congestion-controller"] ?? rawQuery["congestion_control"] { lines.append("    congestion-controller: \(cc)") }
+            if let sni = extra["sni"] ?? rawQuery["sni"] { lines.append("    sni: \(sni)") }
             lines.append("    skip-cert-verify: true")
         case "hysteria2", "hy2":
             let password = extra["password"] ?? rawUser
             lines.append("    password: \"\(escape(password))\"")
             if let sni = extra["sni"] ?? rawQuery["sni"] { lines.append("    sni: \(sni)") }
+            if let obfs = extra["obfs"] ?? rawQuery["obfs"] {
+                lines.append("    obfs: \(obfs)")
+                if let op = extra["obfs-password"] ?? rawQuery["obfs-password"] {
+                    lines.append("    obfs-password: \(op)")
+                }
+            }
             lines.append("    skip-cert-verify: true")
             lines.append("    up: \"50 Mbps\"")
             lines.append("    down: \"200 Mbps\"")
@@ -102,6 +119,15 @@ enum ClashYAML {
             }
             lines.append("    skip-cert-verify: true")
             appendReality(&lines, extra: extra, query: rawQuery)
+            let net = extra["network"] ?? rawQuery["type"] ?? "tcp"
+            if net == "ws" {
+                lines.append("    ws-opts:")
+                lines.append("      path: \(extra["ws-opts.path"] ?? rawQuery["path"] ?? "/")")
+                if let host = extra["ws-opts.headers.Host"] ?? extra["host"] ?? rawQuery["host"] {
+                    lines.append("      headers:")
+                    lines.append("        Host: \(host)")
+                }
+            }
         case "vmess":
             lines.append("    uuid: \(extra["uuid"] ?? "")")
             lines.append("    alterId: \(extra["alterId"] ?? "0")")
