@@ -413,7 +413,8 @@ struct ContentView: View {
         }
         do {
             if coreRunning { ProxyCore.shared.stop(); coreRunning = false }
-            guard !clashYAML.isEmpty else { log("没有 Clash 配置：先导入订阅"); return }
+            if clashYAML.isEmpty && !subNodes.isEmpty { clashYAML = ClashYAML.generate(nodes: subNodes) }
+            guard !clashYAML.isEmpty else { log("没有可用的订阅配置：先导入订阅"); return }
             let yaml = ProxyCore.transform(yaml: clashYAML, mixedPort: 7899, enableTun: false)
             try ProxyCore.shared.start(yaml: yaml)
             coreRunning = true
@@ -482,7 +483,11 @@ struct ContentView: View {
             log("节点 TCP 不可达（\(node.server):\(node.port) 超时）：请换节点或检查服务器防火墙/端口")
             return
         }
-        guard !clashYAML.isEmpty else { log("没有 Clash 配置：先导入订阅"); return }
+        if clashYAML.isEmpty && !subNodes.isEmpty {
+            clashYAML = ClashYAML.generate(nodes: subNodes)
+            log("已从节点生成 Clash 配置（订阅不是 Clash 格式）")
+        }
+        guard !clashYAML.isEmpty else { log("没有可用的订阅配置：先导入订阅"); return }
         let proxyYAML = ProxyCore.transform(yaml: clashYAML, mixedPort: 7899, enableTun: false)
         do {
             try ProxyCore.shared.start(yaml: proxyYAML)
@@ -548,7 +553,8 @@ struct ContentView: View {
             return
         }
         do {
-            guard !clashYAML.isEmpty else { log("没有 Clash 配置：先导入订阅"); return }
+            if clashYAML.isEmpty && !subNodes.isEmpty { clashYAML = ClashYAML.generate(nodes: subNodes) }
+            guard !clashYAML.isEmpty else { log("没有可用的订阅配置：先导入订阅"); return }
             let yaml = ProxyCore.transform(yaml: clashYAML, mixedPort: 7899, enableTun: false)
             try ProxyCore.shared.start(yaml: yaml)
             coreRunning = true
