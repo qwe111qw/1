@@ -80,6 +80,7 @@ final class ProxyCore {
               auto-detect-interface: false
               dns-hijack: []
               mtu: 9000
+              file-descriptor: __FD__
 
             """
         } else {

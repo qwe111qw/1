@@ -59,12 +59,20 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         guard !config.isEmpty else {
             throw NSError(domain: "flyx.tunnel", code: 1, userInfo: [NSLocalizedDescriptionKey: "没有下发配置"])
         }
+        // 把系统 utun fd 填进配置，mihomo 直接读系统隧道，避免自开 utun 导致没路由。
+        let fd = LibmihomoTunnelFD()
+        var finalConfig = config
+        if fd >= 0 {
+            finalConfig = config.replacingOccurrences(of: "__FD__", with: "\(fd)")
+        } else {
+            finalConfig = config.replacingOccurrences(of: "\n  file-descriptor: __FD__", with: "")
+        }
         let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         let home = base.appendingPathComponent("mihomo").path
         try? FileManager.default.createDirectory(atPath: home, withIntermediateDirectories: true)
         var error: NSError?
-        if !LibmihomoStart(config, home, &error) {
+        if !LibmihomoStart(finalConfig, home, &error) {
             throw error ?? NSError(domain: "flyx.tunnel", code: 2, userInfo: [NSLocalizedDescriptionKey: "mihomo 启动失败"])
         }
         mihomoStarted = true
