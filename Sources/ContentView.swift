@@ -35,6 +35,8 @@ struct ContentView: View {
     @State private var vpnStatus = "未连接"
     @State private var usage = "—"
     @State private var usageTimer: Timer?
+    @State private var extLogTimer: Timer?
+    @State private var seenExtLines: Set<String> = []
 
     var body: some View {
         NavigationStack {
@@ -432,6 +434,21 @@ struct ContentView: View {
         }
     }
 
+    private func startExtensionLogPolling() {
+        extLogTimer?.invalidate()
+        extLogTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { _ in
+            guard let url = FileManager.default
+                .containerURL(forSecurityApplicationGroupIdentifier: "group.com.flyx.agg")?
+                .appendingPathComponent("agg.log") else { return }
+            guard let text = try? String(contentsOf: url, encoding: .utf8) else { return }
+            let lines = text.split(separator: "\n").map(String.init)
+            for line in lines.suffix(40) where !seenExtLines.contains(line) {
+                seenExtLines.insert(line)
+                LogStore.shared.append("扩展: " + line)
+            }
+        }
+    }
+
     private func startUsagePolling() {
         usageTimer?.invalidate()
         usageTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { _ in
@@ -471,6 +488,9 @@ struct ContentView: View {
             ProxyCore.shared.stop()
             coreRunning = false
             stopUsagePolling()
+            LogStore.shared.stopMihomoLogs()
+            extLogTimer?.invalidate()
+            extLogTimer = nil
             vpnStatus = "已断开"
             log("已断开连接")
             return
@@ -504,6 +524,8 @@ struct ContentView: View {
             log("已请求开启全局代理：\(node.name)")
             vpnStatus = "连接中…"
             startUsagePolling()
+            LogStore.shared.startMihomoLogs()
+            startExtensionLogPolling()
             Task {
                 for _ in 0..<6 {
                     try? await Task.sleep(nanoseconds: 1_500_000_000)
