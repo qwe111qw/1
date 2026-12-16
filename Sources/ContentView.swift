@@ -69,7 +69,7 @@ struct ContentView: View {
                     .font(.system(size: 30)).foregroundStyle(.cyan)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("FlyxAgg").font(.title2.bold())
-                    Text("内核版 v7.3 · 稳定 DNS").font(.caption).foregroundStyle(.secondary)
+                    Text("内核版 v7.4 · TUN 直连").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Text(coreRunning ? "内核运行中" : "未连接")
@@ -206,6 +206,14 @@ struct ContentView: View {
             }
             .buttonStyle(.borderedProminent)
             .disabled(subNodes.isEmpty || selectedNode.isEmpty)
+
+            Button {
+                Task { await checkExitIP() }
+            } label: {
+                Label("查询出口 IP", systemImage: "globe")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
 
             Button { runTest() } label: {
                 Label(testing ? "测速中" : "通过当前代理测速", systemImage: "speedometer")
@@ -488,14 +496,11 @@ struct ContentView: View {
             log("已从节点生成 Clash 配置（订阅不是 Clash 格式）")
         }
         guard !clashYAML.isEmpty else { log("没有可用的订阅配置：先导入订阅"); return }
-        let proxyYAML = ProxyCore.transform(yaml: clashYAML, mixedPort: 7899, enableTun: false)
+        let tunnelYAML = ProxyCore.transform(yaml: clashYAML, mixedPort: 7899, enableTun: true)
         do {
-            try ProxyCore.shared.start(yaml: proxyYAML)
-            coreRunning = true
-            log("mihomo 内核已启动 127.0.0.1:7899")
             var excluded = [node.server]
             excluded.append(contentsOf: Resolver.ipv4(node.server))
-            try await VPNManager.start(clashConfig: proxyYAML, mode: "proxy", proxyPort: 7899, excludeIPs: excluded)
+            try await VPNManager.start(clashConfig: tunnelYAML, mode: "tunnel", proxyPort: 7899, excludeIPs: excluded)
             log("已请求开启全局代理：\(node.name)")
             vpnStatus = "连接中…"
             startUsagePolling()
