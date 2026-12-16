@@ -54,16 +54,17 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             proxy.matchDomains = [""]
             settings.proxySettings = proxy
             try await setTunnelNetworkSettings(settings)
-            return
+            AggLog.write("proxy settings applied -> 127.0.0.1:\(proxyPort)")
+        } else {
+            // tunnel 模式：设置系统隧道，mihomo 用 file-descriptor 接管。
+            try await setTunnelNetworkSettings(settings)
+            AggLog.write("tun settings applied")
         }
-
-        // tunnel 模式：mihomo 自己开 utun，这里只需要设置网络设置。
-        try await setTunnelNetworkSettings(settings)
         guard !config.isEmpty else {
             throw NSError(domain: "flyx.tunnel", code: 1, userInfo: [NSLocalizedDescriptionKey: "没有下发配置"])
         }
         // 把系统 utun fd 填进配置，mihomo 直接读系统隧道，避免自开 utun 导致没路由。
-        var fd = LibmihomoTunnelFD()
+        var fd = mode == "tunnel" ? LibmihomoTunnelFD() : -1
         AggLog.write("fd scan=\(fd)")
         if fd < 0 {
             fd = Int32(FLXGetPacketFlowFD(self))
@@ -71,10 +72,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         }
         AggLog.write("using fd=\(fd)")
         var finalConfig = config
-        if fd >= 0 {
-            finalConfig = config.replacingOccurrences(of: "__FD__", with: "\(fd)")
-        } else {
-            finalConfig = config.replacingOccurrences(of: "\n  file-descriptor: __FD__", with: "")
+        if mode == "tunnel" {
+            if fd >= 0 {
+                finalConfig = config.replacingOccurrences(of: "__FD__", with: "\(fd)")
+            } else {
+                finalConfig = config.replacingOccurrences(of: "\n  file-descriptor: __FD__", with: "")
+            }
         }
         let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory

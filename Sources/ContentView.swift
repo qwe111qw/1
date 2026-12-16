@@ -557,11 +557,11 @@ struct ContentView: View {
             log("已从节点生成 Clash 配置（订阅不是 Clash 格式）")
         }
         guard !clashYAML.isEmpty else { log("没有可用的订阅配置：先导入订阅"); return }
-        let tunnelYAML = ProxyCore.transform(yaml: clashYAML, mixedPort: 7899, enableTun: true)
+        let proxyYAML = ProxyCore.transform(yaml: clashYAML, mixedPort: 7899, enableTun: false)
         do {
             var excluded = [node.server]
             excluded.append(contentsOf: Resolver.ipv4(node.server))
-            try await VPNManager.start(clashConfig: tunnelYAML, mode: "tunnel", proxyPort: 7899, excludeIPs: excluded)
+            try await VPNManager.start(clashConfig: proxyYAML, mode: "proxy", proxyPort: 7899, excludeIPs: excluded)
             log("已请求开启全局代理：\(node.name)")
             vpnStatus = "连接中…"
             startUsagePolling()
