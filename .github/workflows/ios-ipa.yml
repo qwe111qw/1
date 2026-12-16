@@ -11,18 +11,16 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.24"
-      - name: Build libbox
+      - name: Build mihomo framework
         run: |
           go install golang.org/x/mobile/cmd/gomobile@latest
           go install golang.org/x/mobile/cmd/gobind@latest
           export PATH="$(go env GOPATH)/bin:$PATH"
-          git clone --depth 1 --branch v1.10.7 https://github.com/SagerNet/sing-box.git sing-box
-          cd sing-box
-          go get -tool golang.org/x/mobile/cmd/gobind@latest || go get golang.org/x/mobile/cmd/gobind@latest
+          cd mihomo-bind
+          go get -tool golang.org/x/mobile/cmd/gobind@latest || true
           go mod tidy
-          perl -0pi -e 's/err = filemanager\.Chown\(c\.ctx, c\.path\)\s*\n\s*if err != nil \{\s*\n\s*db\.Close\(\)\s*\n\s*return E\.Cause\(err, "platform chown"\)\s*\n\s*\}/_ = filemanager.Chown(c.ctx, c.path)/s' experimental/cachefile/cache.go
           gomobile init
-          gomobile bind -target=ios -tags "with_quic with_utls with_wireguard with_clash_api" -o "$GITHUB_WORKSPACE/Libbox.xcframework" ./experimental/libbox
+          gomobile bind -target=ios -tags "with_gvisor" -o "$GITHUB_WORKSPACE/Libmihomo.xcframework" ./libmihomo
       - name: Install xcodegen
         run: brew install xcodegen
       - name: Generate project

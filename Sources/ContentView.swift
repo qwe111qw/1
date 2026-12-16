@@ -21,12 +21,12 @@ struct ContentView: View {
     @State private var server: Socks5Server?
     @State private var subURL = ""
     @State private var subNodes: [ProxyNode] = []
+    @State private var clashYAML = ""
     @State private var importing = false
     @State private var savedSubs: [SavedSub] = SavedSub.load()
     @State private var latency: [String: Int] = [:]
     @State private var newSubName = ""
     @State private var showAddSub = false
-    @State private var core = ProxyCore()
     @State private var coreRunning = false
     @AppStorage("agg.selectedNode") private var selectedNode = ""
     @AppStorage("agg.ruleMode") private var routeMode = 0
@@ -69,7 +69,7 @@ struct ContentView: View {
                     .font(.system(size: 30)).foregroundStyle(.cyan)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("FlyxAgg").font(.title2.bold())
-                    Text("内核版 v6.5 · 扩展代理").font(.caption).foregroundStyle(.secondary)
+                    Text("内核版 v7.0 · mihomo 内核").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Text(coreRunning ? "内核运行中" : "未连接")
@@ -265,10 +265,9 @@ struct ContentView: View {
             .buttonStyle(.bordered)
             .disabled(!VPNManager.hasTunnel)
 
-            if let node = subNodes.first(where: { $0.name == selectedNode }) {
-                let exported = ProxyCore.exportConfig(nodes: [node])
-                ShareLink(item: exported) {
-                    Label("导出 sing-box 配置（给 SFI/Shadowrocket 导入）", systemImage: "square.and.arrow.up")
+            if !clashYAML.isEmpty {
+                ShareLink(item: clashYAML) {
+                    Label("导出当前 Clash 配置", systemImage: "square.and.arrow.up")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
@@ -413,11 +412,12 @@ struct ContentView: View {
             return
         }
         do {
-            if coreRunning { core.stop(); coreRunning = false }
-            let config = ProxyCore.buildConfig(nodes: [node], port: 7890)
-            try core.start(singboxConfig: config)
+            if coreRunning { ProxyCore.shared.stop(); coreRunning = false }
+            guard !clashYAML.isEmpty else { log("没有 Clash 配置：先导入订阅"); return }
+            let yaml = ProxyCore.transform(yaml: clashYAML, mixedPort: 7899, enableTun: false)
+            try ProxyCore.shared.start(yaml: yaml)
             coreRunning = true
-            log("已连接 \(node.name)，本地 SOCKS/HTTP 127.0.0.1:7890")
+            log("已连接 \(node.name)，本地 SOCKS/HTTP 127.0.0.1:7899")
         } catch {
             log("连接失败：\(error.localizedDescription)")
         }
@@ -459,7 +459,7 @@ struct ContentView: View {
     private func connectVPN() async {
         if vpnStatus == "已连接" {
             await VPNManager.stop()
-            core.stop()
+            ProxyCore.shared.stop()
             coreRunning = false
             stopUsagePolling()
             vpnStatus = "已断开"
@@ -482,19 +482,15 @@ struct ContentView: View {
             log("节点 TCP 不可达（\(node.server):\(node.port) 超时）：请换节点或检查服务器防火墙/端口")
             return
         }
-        let config = ProxyCore.buildConfig(
-            nodes: [node],
-            port: 7890,
-            global: false,
-            ruleMode: routeMode == 1,
-            compatPort: 7899
-        )
+        guard !clashYAML.isEmpty else { log("没有 Clash 配置：先导入订阅"); return }
+        let proxyYAML = ProxyCore.transform(yaml: clashYAML, mixedPort: 7899, enableTun: false)
         do {
-            // 内核由 VPN 扩展进程持有（mixed 7929? 7899），后台也能工作。
-            // App 不再单独启动内核，避免与扩展抢端口或在后台被挂起。
+            try ProxyCore.shared.start(yaml: proxyYAML)
+            coreRunning = true
+            log("mihomo 内核已启动 127.0.0.1:7899")
             var excluded = [node.server]
             excluded.append(contentsOf: Resolver.ipv4(node.server))
-            try await VPNManager.start(singboxConfig: config, mode: "proxy", proxyPort: 7899, excludeIPs: excluded)
+            try await VPNManager.start(clashConfig: proxyYAML, mode: "proxy", proxyPort: 7899, excludeIPs: excluded)
             log("已请求开启全局代理：\(node.name)")
             vpnStatus = "连接中…"
             startUsagePolling()
@@ -551,19 +547,20 @@ struct ContentView: View {
             log("没有可用节点：先登录同步或导入订阅")
             return
         }
-        let config = ProxyCore.buildConfig(nodes: [node], port: 7890)
         do {
-            try core.start(singboxConfig: config)
+            guard !clashYAML.isEmpty else { log("没有 Clash 配置：先导入订阅"); return }
+            let yaml = ProxyCore.transform(yaml: clashYAML, mixedPort: 7899, enableTun: false)
+            try ProxyCore.shared.start(yaml: yaml)
             coreRunning = true
             running = true
-            log("代理已开启：127.0.0.1:7890（\(node.name)）")
+            log("代理已开启：127.0.0.1:7899（\(node.name)）")
         } catch {
             log("启动失败：\(error.localizedDescription)")
         }
     }
 
     private func stopKernelLocal() {
-        core.stop()
+        ProxyCore.shared.stop()
         coreRunning = false
         running = false
         log("代理已关闭")

@@ -21,20 +21,19 @@ targets:
         NSLocalNetworkUsageDescription: 需要访问本地面板与订阅地址
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
-        CFBundleShortVersionString: "6.5"
+        CFBundleShortVersionString: "7.0"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.flyx.agg
         CODE_SIGN_STYLE: Manual
         CODE_SIGNING_ALLOWED: NO
         TARGETED_DEVICE_FAMILY: "1,2"
-        SWIFT_OBJC_BRIDGING_HEADER: Sources/Bridging.h
         CODE_SIGN_ENTITLEMENTS: Sources/App.entitlements
         OTHER_LDFLAGS:
           - "-force_load"
-          - "$(SRCROOT)/Libbox.xcframework/ios-arm64/Libbox.framework/Libbox"
+          - "$(SRCROOT)/Libmihomo.xcframework/ios-arm64/Libmihomo.framework/Libmihomo"
     dependencies:
-      - framework: Libbox.xcframework
+      - framework: Libmihomo.xcframework
         embed: true
       - target: FlyxAggTunnel
         embed: true
@@ -60,10 +59,9 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.flyx.agg.tunnel
         CODE_SIGN_STYLE: Manual
         CODE_SIGNING_ALLOWED: NO
-        SWIFT_OBJC_BRIDGING_HEADER: SourcesExtension/Bridging.h
         CODE_SIGN_ENTITLEMENTS: SourcesExtension/Extension.entitlements
         OTHER_LDFLAGS:
           - "-force_load"
-          - "$(SRCROOT)/Libbox.xcframework/ios-arm64/Libbox.framework/Libbox"
+          - "$(SRCROOT)/Libmihomo.xcframework/ios-arm64/Libmihomo.framework/Libmihomo"
     dependencies:
-      - framework: Libbox.xcframework
+      - framework: Libmihomo.xcframework
