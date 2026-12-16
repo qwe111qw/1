@@ -66,8 +66,8 @@ final class ProxyCore {
           enable: true
           ipv6: false
           nameserver:
-            - 1.1.1.1
-            - 8.8.8.8
+            - 223.5.5.5
+            - 119.29.29.29
           enhanced-mode: redir-host
 
         """

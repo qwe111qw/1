@@ -33,15 +33,15 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         ipv4.includedRoutes = [NEIPv4Route.default()]
         var excluded: [NEIPv4Route] = [
             NEIPv4Route(destinationAddress: "127.0.0.0", subnetMask: "255.0.0.0"),
-            NEIPv4Route(destinationAddress: "1.1.1.1", subnetMask: "255.255.255.255"),
-            NEIPv4Route(destinationAddress: "8.8.8.8", subnetMask: "255.255.255.255"),
+            NEIPv4Route(destinationAddress: "223.5.5.5", subnetMask: "255.255.255.255"),
+            NEIPv4Route(destinationAddress: "119.29.29.29", subnetMask: "255.255.255.255"),
         ]
         for ip in excludeIPs where !ip.isEmpty {
             excluded.append(NEIPv4Route(destinationAddress: ip, subnetMask: "255.255.255.255"))
         }
         ipv4.excludedRoutes = excluded
         settings.ipv4Settings = ipv4
-        settings.dnsSettings = NEDNSSettings(servers: ["1.1.1.1", "8.8.8.8"])
+        settings.dnsSettings = NEDNSSettings(servers: ["223.5.5.5", "119.29.29.29"])
 
         if mode == "proxy" {
             let proxy = NEProxySettings()
