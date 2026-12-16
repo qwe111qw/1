@@ -69,7 +69,7 @@ struct ContentView: View {
                     .font(.system(size: 30)).foregroundStyle(.cyan)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("FlyxAgg").font(.title2.bold())
-                    Text("内核版 v7.0 · mihomo 内核").font(.caption).foregroundStyle(.secondary)
+                    Text("内核版 v7.2 · IPv4 出口").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Text(coreRunning ? "内核运行中" : "未连接")
@@ -534,7 +534,7 @@ struct ContentView: View {
 
     private func checkExitIP() async {
         try? await Task.sleep(nanoseconds: 3_000_000_000)
-        for urlText in ["https://api.ip.sb/ip", "https://ifconfig.me/ip", "https://ipinfo.io/ip"] {
+        for urlText in ["https://api-ipv4.ip.sb/ip", "https://ipv4.icanhazip.com", "https://v4.ident.me"] {
             guard let url = URL(string: urlText) else { continue }
             if let (data, _) = try? await URLSession.shared.data(from: url),
                let text = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),

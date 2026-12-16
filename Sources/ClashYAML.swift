@@ -10,6 +10,15 @@ enum ClashYAML {
         lines.append("mode: rule")
         lines.append("log-level: info")
         lines.append("external-controller: 127.0.0.1:9090")
+        lines.append("ipv6: false")
+        lines.append("dns:")
+        lines.append("  enable: true")
+        lines.append("  ipv6: false")
+        lines.append("  listen: 127.0.0.1:1053")
+        lines.append("  nameserver:")
+        lines.append("    - 1.1.1.1")
+        lines.append("    - 8.8.8.8")
+        lines.append("  enhanced-mode: redir-host")
         lines.append("proxies:")
         for node in nodes {
             guard let proxy = proxyLines(node) else { continue }
