@@ -7,6 +7,7 @@ import Libmihomo
 /// - tunnel 模式：由扩展启动 mihomo，使用 TUN 入站接管全部流量。
 final class PacketTunnelProvider: NEPacketTunnelProvider {
     private var mihomoStarted = false
+    private var lastError = ""
 
     override func startTunnel(options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void) {
         Task {
@@ -82,11 +83,18 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         var error: NSError?
         if !LibmihomoStart(finalConfig, home, &error) {
             let message = error?.localizedDescription ?? "mihomo 启动失败"
+            lastError = message
             AggLog.write("mihomo error: \(message)")
-            throw error ?? NSError(domain: "flyx.tunnel", code: 2, userInfo: [NSLocalizedDescriptionKey: message])
+            // 保持隧道已连接状态，让 App 能取回错误信息。
+            return
         }
         AggLog.write("mihomo started")
         mihomoStarted = true
+    }
+
+    override func handleAppMessage(_ messageData: Data, completionHandler: ((Data?) -> Void)? = nil) {
+        let payload = lastError.isEmpty ? "ok" : lastError
+        completionHandler?(Data(payload.utf8))
     }
 
     override func stopTunnel(with reason: NEProviderStopReason, completionHandler: @escaping () -> Void) {

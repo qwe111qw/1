@@ -565,6 +565,16 @@ struct ContentView: View {
             log("已请求开启全局代理：\(node.name)")
             vpnStatus = "连接中…"
             startUsagePolling()
+            Task {
+                for _ in 0..<8 {
+                    try? await Task.sleep(nanoseconds: 400_000_000)
+                    let message = await VPNManager.providerMessage()
+                    if !message.isEmpty && message != "ok" {
+                        log("扩展返回：\(message)")
+                        break
+                    }
+                }
+            }
             LogStore.shared.startMihomoLogs()
             startExtensionLogPolling()
             Task {
