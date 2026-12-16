@@ -202,7 +202,7 @@ struct ContentView: View {
     private var actionsCard: some View {
         card(title: "连接", icon: "play.circle") {
             Button {
-                connectSelected()
+                Task { await connectVPN() }
             } label: {
                 Label(coreRunning ? "重新连接选中节点" : "启动连接（选中节点）", systemImage: "bolt.fill")
                     .frame(maxWidth: .infinity)
