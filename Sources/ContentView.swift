@@ -37,6 +37,7 @@ struct ContentView: View {
     @State private var usageTimer: Timer?
     @State private var extLogTimer: Timer?
     @State private var seenExtLines: Set<String> = []
+    @State private var exportURL: URL?
 
     var body: some View {
         NavigationStack {
@@ -294,6 +295,20 @@ struct ContentView: View {
         card(title: "日志", icon: "text.alignleft") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 4) {
+                    Button {
+                        exportLogs()
+                    } label: {
+                        Label("导出完整日志", systemImage: "square.and.arrow.up")
+                            .font(.caption)
+                    }
+                    .buttonStyle(.bordered)
+                    if let exportURL {
+                        ShareLink(item: exportURL) {
+                            Label("保存/分享日志文件", systemImage: "doc.badge.arrow.up")
+                                .font(.caption)
+                        }
+                    }
+
                     ForEach(Array((Array(logs.suffix(80)) + logStore.lines.suffix(120)).enumerated()), id: \.offset) { _, line in
                         Text(line).font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
                     }
@@ -432,6 +447,32 @@ struct ContentView: View {
         } catch {
             log("连接失败：\(error.localizedDescription)")
         }
+    }
+
+    private func exportLogs() {
+        var parts: [String] = []
+        parts.append("version: \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")")
+        parts.append("vpnStatus: \(vpnStatus) exitIP: \(exitIP) selected: \(selectedNode)")
+        parts.append("nodes: \(subNodes.count) clashYAML: \(clashYAML.count) bytes")
+        parts.append("---- app logs ----")
+        parts.append(contentsOf: logs)
+        parts.append("---- mihomo ----")
+        parts.append(contentsOf: logStore.lines)
+        if let url = FileManager.default
+            .containerURL(forSecurityApplicationGroupIdentifier: "group.com.flyx.agg")?
+            .appendingPathComponent("agg.log"),
+           let text = try? String(contentsOf: url, encoding: .utf8) {
+            parts.append("---- extension ----")
+            parts.append(text)
+        } else {
+            parts.append("---- extension ----")
+            parts.append("(agg.log 不可读：App Group 权限可能未生效)")
+        }
+        let text = parts.joined(separator: "\n")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("flyx-log.txt")
+        try? text.write(to: url, atomically: true, encoding: .utf8)
+        exportURL = url
+        log("日志已导出：\(text.count) 字节")
     }
 
     private func startExtensionLogPolling() {
