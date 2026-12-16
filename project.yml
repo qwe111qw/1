@@ -21,7 +21,7 @@ targets:
         NSLocalNetworkUsageDescription: 需要访问本地面板与订阅地址
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
-        CFBundleShortVersionString: "7.4"
+        CFBundleShortVersionString: "7.6"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.flyx.agg
@@ -61,6 +61,7 @@ targets:
         CODE_SIGN_STYLE: Manual
         CODE_SIGNING_ALLOWED: NO
         CODE_SIGN_ENTITLEMENTS: SourcesExtension/Extension.entitlements
+        SWIFT_OBJC_BRIDGING_HEADER: SourcesExtension/Bridging.h
         OTHER_LDFLAGS:
           - "-force_load"
           - "$(SRCROOT)/Libmihomo.xcframework/ios-arm64/Libmihomo.framework/Libmihomo"

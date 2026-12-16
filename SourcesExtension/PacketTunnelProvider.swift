@@ -20,11 +20,13 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     }
 
     private func setUp() async throws {
+        AggLog.write("startTunnel begin")
         let proto = protocolConfiguration as? NETunnelProviderProtocol
         let config = (proto?.providerConfiguration?["clashConfig"] as? String) ?? ""
         let mode = (proto?.providerConfiguration?["mode"] as? String) ?? "proxy"
         let proxyPort = (proto?.providerConfiguration?["proxyPort"] as? Int) ?? 7899
         let excludeIPs = (proto?.providerConfiguration?["excludeIPs"] as? [String]) ?? []
+        AggLog.write("mode=\(mode) configLen=\(config.count) exclude=\(excludeIPs)")
 
         let settings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: "172.19.0.1")
         let ipv4 = NEIPv4Settings(addresses: ["172.19.0.1"], subnetMasks: ["255.255.255.252"])
@@ -60,7 +62,13 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             throw NSError(domain: "flyx.tunnel", code: 1, userInfo: [NSLocalizedDescriptionKey: "没有下发配置"])
         }
         // 把系统 utun fd 填进配置，mihomo 直接读系统隧道，避免自开 utun 导致没路由。
-        let fd = LibmihomoTunnelFD()
+        var fd = LibmihomoTunnelFD()
+        AggLog.write("fd scan=\(fd)")
+        if fd < 0 {
+            fd = Int32(FLXGetPacketFlowFD(self))
+            AggLog.write("fd kvc=\(fd)")
+        }
+        AggLog.write("using fd=\(fd)")
         var finalConfig = config
         if fd >= 0 {
             finalConfig = config.replacingOccurrences(of: "__FD__", with: "\(fd)")
@@ -73,8 +81,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         try? FileManager.default.createDirectory(atPath: home, withIntermediateDirectories: true)
         var error: NSError?
         if !LibmihomoStart(finalConfig, home, &error) {
-            throw error ?? NSError(domain: "flyx.tunnel", code: 2, userInfo: [NSLocalizedDescriptionKey: "mihomo 启动失败"])
+            let message = error?.localizedDescription ?? "mihomo 启动失败"
+            AggLog.write("mihomo error: \(message)")
+            throw error ?? NSError(domain: "flyx.tunnel", code: 2, userInfo: [NSLocalizedDescriptionKey: message])
         }
+        AggLog.write("mihomo started")
         mihomoStarted = true
     }
 
