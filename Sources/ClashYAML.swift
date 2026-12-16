@@ -14,7 +14,6 @@ enum ClashYAML {
         lines.append("dns:")
         lines.append("  enable: true")
         lines.append("  ipv6: false")
-        lines.append("  listen: 127.0.0.1:1053")
         lines.append("  nameserver:")
         lines.append("    - 1.1.1.1")
         lines.append("    - 8.8.8.8")

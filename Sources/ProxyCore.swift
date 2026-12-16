@@ -65,7 +65,6 @@ final class ProxyCore {
         dns:
           enable: true
           ipv6: false
-          listen: 127.0.0.1:1053
           nameserver:
             - 1.1.1.1
             - 8.8.8.8
