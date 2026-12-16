@@ -32,6 +32,7 @@ targets:
         OTHER_LDFLAGS:
           - "-force_load"
           - "$(SRCROOT)/Libmihomo.xcframework/ios-arm64/Libmihomo.framework/Libmihomo"
+          - "-lresolv"
     dependencies:
       - framework: Libmihomo.xcframework
         embed: true
@@ -63,5 +64,6 @@ targets:
         OTHER_LDFLAGS:
           - "-force_load"
           - "$(SRCROOT)/Libmihomo.xcframework/ios-arm64/Libmihomo.framework/Libmihomo"
+          - "-lresolv"
     dependencies:
       - framework: Libmihomo.xcframework
