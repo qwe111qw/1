@@ -559,6 +559,9 @@ struct ContentView: View {
         guard !clashYAML.isEmpty else { log("没有可用的订阅配置：先导入订阅"); return }
         let proxyYAML = ProxyCore.transform(yaml: clashYAML, mixedPort: 7899, enableTun: false)
         do {
+            try ProxyCore.shared.start(yaml: proxyYAML)
+            coreRunning = true
+            log("mihomo 内核已启动 127.0.0.1:7899")
             var excluded = [node.server]
             excluded.append(contentsOf: Resolver.ipv4(node.server))
             try await VPNManager.start(clashConfig: proxyYAML, mode: "proxy", proxyPort: 7899, excludeIPs: excluded)

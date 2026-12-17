@@ -55,6 +55,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             settings.proxySettings = proxy
             try await setTunnelNetworkSettings(settings)
             AggLog.write("proxy settings applied -> 127.0.0.1:\(proxyPort)")
+            lastError = ""
+            return
         } else {
             // tunnel 模式：设置系统隧道，mihomo 用 file-descriptor 接管。
             try await setTunnelNetworkSettings(settings)
