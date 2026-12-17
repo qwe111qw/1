@@ -21,7 +21,7 @@ targets:
         NSLocalNetworkUsageDescription: 需要访问本地面板与订阅地址
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
-        CFBundleShortVersionString: "8.6"
+        CFBundleShortVersionString: "8.7"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.flyx.agg

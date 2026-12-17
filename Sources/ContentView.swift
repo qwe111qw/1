@@ -72,7 +72,7 @@ struct ContentView: View {
                     .font(.system(size: 30)).foregroundStyle(.cyan)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("FlyxAgg").font(.title2.bold())
-                    Text("内核版 v7.4 · TUN 直连").font(.caption).foregroundStyle(.secondary)
+                    Text("sing-box 内核").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Text(coreRunning ? "内核运行中" : "未连接")
@@ -445,10 +445,10 @@ struct ContentView: View {
             if coreRunning { ProxyCore.shared.stop(); coreRunning = false }
             if clashYAML.isEmpty && !subNodes.isEmpty { clashYAML = ClashYAML.generate(nodes: subNodes) }
             guard !clashYAML.isEmpty else { log("没有可用的订阅配置：先导入订阅"); return }
-            let yaml = ProxyCore.transform(yaml: clashYAML, mixedPort: 7899, enableTun: false)
+            let yaml = ProxyCore.transform(yaml: clashYAML, mixedPort: 7899, enableTun: false, forceNode: node.name)
             try ProxyCore.shared.start(yaml: yaml)
             coreRunning = true
-            log("已连接 \(node.name)，本地 SOCKS/HTTP 127.0.0.1:7899")
+            log("已连接 \(node.name)，sing-box 本地 SOCKS/HTTP 127.0.0.1:7899")
         } catch {
             log("连接失败：\(error.localizedDescription)")
         }
@@ -461,7 +461,7 @@ struct ContentView: View {
         parts.append("nodes: \(subNodes.count) clashYAML: \(clashYAML.count) bytes")
         parts.append("---- app logs ----")
         parts.append(contentsOf: logs)
-        parts.append("---- mihomo ----")
+        parts.append("---- sing-box ----")
         parts.append(contentsOf: logStore.lines)
         if let url = FileManager.default
             .containerURL(forSecurityApplicationGroupIdentifier: "group.com.flyx.agg")?
@@ -566,7 +566,7 @@ struct ContentView: View {
         do {
             try ProxyCore.shared.start(yaml: proxyYAML)
             coreRunning = true
-            log("mihomo 内核已启动 127.0.0.1:7899")
+            log("sing-box 内核已启动 127.0.0.1:7899")
             var excluded = [node.server]
             excluded.append(contentsOf: Resolver.ipv4(node.server))
             try await VPNManager.start(clashConfig: proxyYAML, mode: "proxy", proxyPort: 7899, excludeIPs: excluded)
@@ -657,11 +657,11 @@ struct ContentView: View {
         do {
             if clashYAML.isEmpty && !subNodes.isEmpty { clashYAML = ClashYAML.generate(nodes: subNodes) }
             guard !clashYAML.isEmpty else { log("没有可用的订阅配置：先导入订阅"); return }
-            let yaml = ProxyCore.transform(yaml: clashYAML, mixedPort: 7899, enableTun: false)
+            let yaml = ProxyCore.transform(yaml: clashYAML, mixedPort: 7899, enableTun: false, forceNode: node.name)
             try ProxyCore.shared.start(yaml: yaml)
             coreRunning = true
             running = true
-            log("代理已开启：127.0.0.1:7899（\(node.name)）")
+            log("sing-box 代理已开启：127.0.0.1:7899（\(node.name)）")
         } catch {
             log("启动失败：\(error.localizedDescription)")
         }

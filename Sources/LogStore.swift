@@ -28,16 +28,16 @@ final class LogStore: ObservableObject {
             switch result {
             case .success(let message):
                 switch message {
-                case .string(let text): self.append("mihomo: " + text)
+                case .string(let text): self.append("sing-box: " + text)
                 case .data(let data):
                     if let text = String(data: data, encoding: .utf8) {
-                        self.append("mihomo: " + text)
+                        self.append("sing-box: " + text)
                     }
                 @unknown default: break
                 }
                 self.receiveLoop(task)
             case .failure(let error):
-                self.append("mihomo 日志断开: " + error.localizedDescription)
+                self.append("sing-box 日志断开: " + error.localizedDescription)
                 self.stopMihomoLogs()
             }
         }

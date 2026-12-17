@@ -1,57 +1,69 @@
-// Package libmihomo exposes the mihomo (Clash.Meta) core to iOS/macOS via gomobile.
+// Package libmihomo exposes the sing-box kernel to iOS via gomobile.
+// (The package keeps its historical name so the Swift/ObjC symbol names stay
+// unchanged; the actual kernel is sing-box.)
 package libmihomo
 
 import (
+	"context"
 	"os"
+	"sync"
 
-	"github.com/metacubex/mihomo/constant"
-	"github.com/metacubex/mihomo/hub"
-	"github.com/metacubex/mihomo/hub/executor"
-	"golang.org/x/sys/unix"
+	"github.com/sagernet/sing-box"
+	"github.com/sagernet/sing-box/include"
+	"github.com/sagernet/sing-box/option"
+	sjjson "github.com/sagernet/sing/common/json"
 )
 
-// Start parses a Clash/mihomo YAML config and starts the core.
+var (
+	mu       sync.Mutex
+	instance *box.Box
+)
+
+// Start parses a Clash YAML config, converts it to sing-box and starts the core.
 func Start(configContent string, homeDir string) error {
+	mu.Lock()
+	defer mu.Unlock()
+	if instance != nil {
+		_ = instance.Close()
+		instance = nil
+	}
 	if homeDir != "" {
 		_ = os.MkdirAll(homeDir, 0o700)
-		constant.SetHomeDir(homeDir)
+		_ = os.Chdir(homeDir)
 	}
-	return hub.Parse([]byte(configContent))
+	jsonConfig, err := clashYAMLToSingbox(configContent)
+	if err != nil {
+		return err
+	}
+	var opts option.Options
+	parseCtx := include.Context(context.Background())
+	if err := sjjson.UnmarshalContext(parseCtx, []byte(jsonConfig), &opts); err != nil {
+		return err
+	}
+	ctx := include.Context(context.Background())
+	boxInstance, err := box.New(box.Options{Context: ctx, Options: opts})
+	if err != nil {
+		return err
+	}
+	if err := boxInstance.Start(); err != nil {
+		_ = boxInstance.Close()
+		return err
+	}
+	instance = boxInstance
+	return nil
 }
 
 // Stop shuts the core down.
 func Stop() {
-	executor.Shutdown()
-}
-
-// Version returns the embedded mihomo version.
-func Version() string {
-	return constant.Version
-}
-
-// TunnelFD finds the utun file descriptor owned by the Network Extension and
-// returns it so mihomo can use the system tunnel directly (file-descriptor).
-func TunnelFD() int32 {
-	const utunName = "com.apple.net.utun_control"
-	info := &unix.CtlInfo{}
-	copy(info.Name[:], utunName)
-	for fd := 0; fd < 1024; fd++ {
-		addr, err := unix.Getpeername(fd)
-		if err != nil {
-			continue
-		}
-		addrCTL, ok := addr.(*unix.SockaddrCtl)
-		if !ok {
-			continue
-		}
-		if info.Id == 0 {
-			if err = unix.IoctlCtlInfo(fd, info); err != nil {
-				continue
-			}
-		}
-		if addrCTL.ID == info.Id {
-			return int32(fd)
-		}
+	mu.Lock()
+	defer mu.Unlock()
+	if instance != nil {
+		_ = instance.Close()
+		instance = nil
 	}
-	return -1
+}
+
+// Version returns the kernel version.
+func Version() string {
+	return "sing-box"
 }

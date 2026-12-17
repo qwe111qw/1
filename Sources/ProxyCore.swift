@@ -1,7 +1,7 @@
 import Foundation
 import Libmihomo
 
-/// mihomo (Clash.Meta) 内核驱动：直接吃 Clash YAML 配置。
+/// sing-box 内核驱动（Go 桥接层保留旧 Libmihomo 符号名）：接收 Clash YAML，内部转换为 sing-box 配置。
 final class ProxyCore {
     static let shared = ProxyCore()
     private(set) var running = false
@@ -11,8 +11,8 @@ final class ProxyCore {
         try FileManager.default.createDirectory(atPath: home, withIntermediateDirectories: true)
         var error: NSError?
         if !LibmihomoStart(yaml, home, &error) {
-            throw error ?? NSError(domain: "flyx.mihomo", code: 1,
-                                   userInfo: [NSLocalizedDescriptionKey: "mihomo 启动失败"])
+            throw error ?? NSError(domain: "flyx.singbox", code: 1,
+                                   userInfo: [NSLocalizedDescriptionKey: "sing-box 启动失败"])
         }
         running = true
     }
@@ -25,7 +25,7 @@ final class ProxyCore {
     static func makeHomeDir() -> String {
         let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
-        return base.appendingPathComponent("mihomo").path
+        return base.appendingPathComponent("singbox").path
     }
 
     /// 把订阅 YAML 的顶层网络设置替换成我们的（mixed-port / 关闭 tun 等），其余 proxies/rules 原样保留。
