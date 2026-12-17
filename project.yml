@@ -33,6 +33,8 @@ targets:
           - "-force_load"
           - "$(SRCROOT)/Libmihomo.xcframework/ios-arm64/Libmihomo.framework/Libmihomo"
           - "-lresolv"
+          - "-framework"
+          - "UIKit"
     dependencies:
       - framework: Libmihomo.xcframework
         embed: true
@@ -66,5 +68,7 @@ targets:
           - "-force_load"
           - "$(SRCROOT)/Libmihomo.xcframework/ios-arm64/Libmihomo.framework/Libmihomo"
           - "-lresolv"
+          - "-framework"
+          - "UIKit"
     dependencies:
       - framework: Libmihomo.xcframework
