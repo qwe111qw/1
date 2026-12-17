@@ -614,18 +614,34 @@ struct ContentView: View {
     }
 
     private func checkExitIP() async {
-        try? await Task.sleep(nanoseconds: 3_000_000_000)
+        try? await Task.sleep(nanoseconds: 2_000_000_000)
+        // 优先走本地代理（127.0.0.1:7899）检测出口，反映真实代理结果
+        let cfg = URLSessionConfiguration.default
+        cfg.timeoutIntervalForRequest = 10
+        cfg.connectionProxyDictionary = [
+            "HTTPEnable": 1, "HTTPProxy": "127.0.0.1", "HTTPPort": 7899,
+            "HTTPSEnable": 1, "HTTPSProxy": "127.0.0.1", "HTTPSPort": 7899,
+        ]
+        let proxied = URLSession(configuration: cfg)
         for urlText in ["https://api-ipv4.ip.sb/ip", "https://ipv4.icanhazip.com", "https://v4.ident.me"] {
             guard let url = URL(string: urlText) else { continue }
-            if let (data, _) = try? await URLSession.shared.data(from: url),
+            if let (data, _) = try? await proxied.data(from: url),
                let text = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
                !text.isEmpty, text.count < 64 {
                 exitIP = text
-                log("出口 IP：\(text)")
+                log("代理出口 IP：\(text)")
                 return
             }
         }
-        log("出口 IP 检测失败（代理可能没生效）")
+        // 代理检测失败再看直连，便于区分是代理失败还是本机没网
+        if let url = URL(string: "https://api-ipv4.ip.sb/ip"),
+           let (data, _) = try? await URLSession.shared.data(from: url),
+           let text = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !text.isEmpty, text.count < 64 {
+            log("代理出口检测失败；本机直连 IP：\(text)（代理未生效）")
+        } else {
+            log("出口 IP 检测失败（本机网络也不通）")
+        }
     }
 
     private func startKernelLocal() {
