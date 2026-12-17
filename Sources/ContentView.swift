@@ -406,10 +406,15 @@ struct ContentView: View {
         importing = true
         defer { importing = false }
         do {
-            let result = try await RawHTTP.request(subURL.trimmingCharacters(in: .whitespaces), headers: ["User-Agent": "v2rayN/6.0", "Accept": "*/*"])
+            // 与 Android/Windows 保持一致：优先用 Clash UA 拿到完整 Clash YAML（含 reality/vision 等完整字段）
+            let result = try await RawHTTP.request(subURL.trimmingCharacters(in: .whitespaces), headers: ["User-Agent": "clash-verge/v1.6.0", "Accept": "*/*"])
             var nodes = SubscriptionParser.parse(data: result.body)
+            if let yamlText = String(data: result.body, encoding: .utf8), yamlText.contains("proxies:") {
+                clashYAML = yamlText
+                log("已保存 Clash 配置（\(yamlText.count) 字节）")
+            }
             if nodes.isEmpty {
-                for ua in ["Shadowrocket/2.2.0", "clash-verge/v1.6.0", ""] {
+                for ua in ["v2rayN/6.0", "Shadowrocket/2.2.0", ""] {
                     var headers: [String: String] = ["Accept": "*/*"]
                     if !ua.isEmpty { headers["User-Agent"] = ua }
                     if let alt = try? await RawHTTP.request(subURL.trimmingCharacters(in: .whitespaces), headers: headers) {
