@@ -557,7 +557,7 @@ struct ContentView: View {
             log("已从节点生成 Clash 配置（订阅不是 Clash 格式）")
         }
         guard !clashYAML.isEmpty else { log("没有可用的订阅配置：先导入订阅"); return }
-        let proxyYAML = ProxyCore.transform(yaml: clashYAML, mixedPort: 7899, enableTun: false)
+        let proxyYAML = ProxyCore.transform(yaml: clashYAML, mixedPort: 7899, enableTun: false, forceNode: node.name)
         do {
             try ProxyCore.shared.start(yaml: proxyYAML)
             coreRunning = true

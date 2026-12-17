@@ -29,12 +29,16 @@ final class ProxyCore {
     }
 
     /// 把订阅 YAML 的顶层网络设置替换成我们的（mixed-port / 关闭 tun 等），其余 proxies/rules 原样保留。
-    static func transform(yaml: String, mixedPort: Int, enableTun: Bool, excludeIPs: [String] = []) -> String {
+    static func transform(yaml: String, mixedPort: Int, enableTun: Bool, excludeIPs: [String] = [], forceNode: String = "") -> String {
         var out: [String] = []
         var skippingIndent = 0
-        let dropKeys = ["mixed-port", "port", "socks-port", "redir-port", "tproxy-port",
+        var dropKeys = ["mixed-port", "port", "socks-port", "redir-port", "tproxy-port",
                         "allow-lan", "bind-address", "mode", "log-level", "tun", "dns",
                         "external-controller", "secret", "ipv6"]
+        if !forceNode.isEmpty {
+            // 强制全部流量走选中的节点：去掉默认订阅规则与策略组
+            dropKeys += ["rules", "proxy-groups", "rule-providers"]
+        }
         for line in yaml.split(separator: "\n", omittingEmptySubsequences: false) {
             let text = String(line)
             let indent = text.prefix { $0 == " " }.count
@@ -86,6 +90,11 @@ final class ProxyCore {
         } else {
             header += "tun:\n  enable: false\n\n"
         }
-        return header + out.joined(separator: "\n")
+        var body = out.joined(separator: "\n")
+        if !forceNode.isEmpty {
+            let escaped = forceNode.replacingOccurrences(of: "\\\\", with: "\\\\\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+            body += "\nrules:\n  - \"MATCH,\(escaped)\"\n"
+        }
+        return header + body
     }
 }
